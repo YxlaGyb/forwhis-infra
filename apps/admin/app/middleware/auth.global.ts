@@ -1,6 +1,8 @@
 export default defineNuxtRouteMiddleware(async (to) => {
 	const { user, checked, canAccessAdmin, fetchMe } = useAuth()
 
+	if (import.meta.server) return
+
 	if (!checked.value) await fetchMe()
 
 	if (!user.value) {

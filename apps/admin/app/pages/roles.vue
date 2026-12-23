@@ -117,7 +117,7 @@ const formEl = ref<{ submit: () => void; clearErrors: () => void } | null>(null)
 const formState = ref({ name: '', description: '' })
 
 const isSystemRole = computed(() => editingRole.value?.name === 'superadmin')
-const permissionValue = computed(() => selectedPermissions.value.join(','))
+const permissionValue = computed(() => selectedPermissions.value)
 
 const RULES = {
 	name: '[{"rule":"required","message":"请输入角色名称"},{"rule":"pattern","value":"^[a-z0-9_]+$","message":"只能使用小写字母、数字和下划线"}]',
@@ -158,9 +158,13 @@ function handleDelete(id: number) {
 	message.success('角色删除成功')
 }
 
-function handlePermissionChange(event: Event) {
-	const values = (event as CustomEvent<{ values?: string[] }>).detail?.values
-	selectedPermissions.value = values ?? []
+function handlePermissionChange(event: Event, category: PermissionCategory) {
+	const values = (event as CustomEvent<{ values?: string[] }>).detail?.values ?? []
+	const keys = category.permissions.map((item) => item.key)
+	selectedPermissions.value = [
+		...selectedPermissions.value.filter((key) => !keys.includes(key)),
+		...values,
+	]
 }
 
 function categorySelected(category: PermissionCategory): boolean {
@@ -326,7 +330,7 @@ function getActions(record: Role): ActionItem[] {
 							:value="permissionValue"
 							:disabled="isSystemRole || undefined"
 							:label="group.category"
-							@mt-change="handlePermissionChange"
+							@mt-change="handlePermissionChange($event, group)"
 						>
 							<mao-checkbox v-for="item in group.permissions" :key="item.key" :value="item.key">
 								{{ item.name }}
