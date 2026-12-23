@@ -54,12 +54,35 @@ body {
 	background: var(--mt-line-strong);
 }
 
+/* ---------- 动效 ---------- */
+
+@keyframes admin-rise {
+	from {
+		opacity: 0;
+		transform: translateY(8px);
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0);
+	}
+}
+
+@keyframes admin-fade {
+	from {
+		opacity: 0;
+	}
+	to {
+		opacity: 1;
+	}
+}
+
 /* ---------- 通用排布 ---------- */
 
 .page {
 	display: flex;
 	flex-direction: column;
 	gap: var(--mt-space-4);
+	animation: admin-rise var(--mt-dur) var(--mt-ease) backwards;
 }
 
 .page-head {
@@ -134,15 +157,6 @@ body {
 	display: grid;
 	gap: var(--mt-space-3);
 	grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-.form-grid {
-	display: grid;
-	gap: var(--mt-space-3);
-}
-
-.muted {
-	color: var(--mt-muted);
 }
 
 .faint {
@@ -378,6 +392,7 @@ body {
 	vertical-align: middle;
 	color: var(--mt-text);
 	word-break: break-word;
+	transition: background var(--mt-dur-fast) var(--mt-ease);
 }
 
 .data-table tbody tr:last-child td {
@@ -440,5 +455,15 @@ body {
 
 	.card-title {
 		font-size: var(--mt-fs-md);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		animation-duration: 0.01ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: 0.01ms !important;
 	}
 }
