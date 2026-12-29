@@ -15,3 +15,5 @@ minimumReleaseAgeExclude:
   - '@vue/server-renderer@3.5.45'
   - '@vue/shared@3.5.45'
   - vue@3.5.45
+patchedDependencies:
+  maotaui@0.3.0: patches/maotaui@0.3.0.patch

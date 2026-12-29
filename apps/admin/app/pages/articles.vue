@@ -8,13 +8,14 @@ import { getStatusName, getStatusTone, getTypeName } from '~/utils/mapping'
 definePageMeta({ layout: 'admin' })
 
 const { message, modal } = useNotify()
+const { addLog } = useAdminMock()
 const renderMarkdown = useMarkdown()
 
 const articles = ref<Content[]>([])
 const loading = ref(false)
 const viewOpen = ref(false)
 const viewingArticle = ref<Content | null>(null)
-const statusFilter = ref('')
+const statusFilter = ref('all')
 const typeFilter = ref('')
 
 const { searchText, filtered } = useSearchFilter<Content>(articles, ['title', 'text'])
@@ -22,17 +23,16 @@ const { searchText, filtered } = useSearchFilter<Content>(articles, ['title', 't
 const filteredArticles = computed(() =>
 	filtered.value.filter(
 		(article) =>
-			(!statusFilter.value || article.status === statusFilter.value) &&
+			(!statusFilter.value || statusFilter.value === 'all' || article.status === statusFilter.value) &&
 			(!typeFilter.value || article.type === typeFilter.value),
 	),
 )
 
-const statusOptions = JSON.stringify([
+const statusOptions = [
+	{ value: 'all', label: '全部' },
 	{ value: 'publish', label: '已发布' },
-	{ value: 'draft', label: '草稿' },
-	{ value: 'private', label: '私密' },
-	{ value: 'trash', label: '回收站' },
-])
+	{ value: 'draft', label: '草稿箱' },
+]
 
 const typeOptions = JSON.stringify([
 	{ value: 'post', label: '帖子' },
@@ -102,6 +102,7 @@ function editFromView() {
 async function handlePublish(cid: number) {
 	try {
 		await contentsApi.update(cid, { status: 'publish' })
+		addLog('article', '文章发布', `文章 ID ${cid} 已发布`)
 		message.success('发布成功')
 		await fetchArticles()
 	} catch (error) {
@@ -109,9 +110,21 @@ async function handlePublish(cid: number) {
 	}
 }
 
+async function handleDisable(cid: number) {
+	try {
+		await contentsApi.update(cid, { status: 'private' })
+		addLog('article', '文章停用', `文章 ID ${cid} 已停用`)
+		message.success('已停用')
+		await fetchArticles()
+	} catch (error) {
+		message.error(errorMessage(error, '停用失败'))
+	}
+}
+
 async function handleDelete(cid: number) {
 	try {
 		await contentsApi.remove(cid)
+		addLog('article', '文章删除', `文章 ID ${cid} 已删除`)
 		message.success('删除成功')
 		await fetchArticles()
 	} catch (error) {
@@ -129,6 +142,13 @@ function getActions(record: Content): ActionItem[] {
 			icon: 'send',
 			hidden: record.status === 'publish',
 			onClick: () => handlePublish(record.cid),
+		},
+		{
+			key: 'disable',
+			text: '停用',
+			icon: 'eye-off',
+			hidden: record.status !== 'publish',
+			onClick: () => handleDisable(record.cid),
 		},
 		{
 			key: 'delete',
@@ -156,12 +176,12 @@ onMounted(fetchArticles)
 	<div class="page">
 		<header class="page-head">
 			<div>
-				<h1 class="page-title">内容管理</h1>
-				<p class="page-desc">查看、发布与维护站点上的全部内容</p>
+				<h1 class="page-title">文章管理</h1>
+				<p class="page-desc">编写、编辑与维护心理文章，草稿会先保存在草稿箱</p>
 			</div>
 			<mao-button color="primary" @click="navigateTo('/editor')">
 				<mao-icon name="plus" :size="15" />
-				新建内容
+				新建文章
 			</mao-button>
 		</header>
 
@@ -176,14 +196,15 @@ onMounted(fetchArticles)
 						aria-label="搜索内容"
 						@mt-input="searchText = detailValue($event)"
 					/>
-					<mao-select
-						:options="statusOptions"
+					<mao-segmented
 						:value="statusFilter"
-						placeholder="全部状态"
-						clearable
-						aria-label="筛选状态"
-						@mt-change="statusFilter = detailValue($event)"
-					/>
+						label="文章状态"
+						@mt-change="statusFilter = detailValue($event) || 'all'"
+					>
+						<mao-segment v-for="option in statusOptions" :key="option.value" :value="option.value">
+							{{ option.label }}
+						</mao-segment>
+					</mao-segmented>
 					<mao-select
 						:options="typeOptions"
 						:value="typeFilter"
@@ -202,7 +223,7 @@ onMounted(fetchArticles)
 					:actions="getActions"
 					:card-title="displayTitle"
 					:card-subtitle="cardSubtitle"
-					empty-text="暂无内容"
+					empty-text="暂无文章"
 					:pagination="{ showSizeChanger: true, showTotal: (total: number) => `共 ${total} 条` }"
 				>
 					<template #cell-title="{ record }">

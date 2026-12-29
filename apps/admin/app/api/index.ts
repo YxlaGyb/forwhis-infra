@@ -10,6 +10,7 @@ import type {
 	UserInfo,
 } from '~/types/domain'
 import type { Paginated } from '~/types/api'
+import type { AdminReviewRecord } from '~/types/admin'
 import { request } from './client'
 
 export const authApi = {
@@ -110,6 +111,20 @@ export const settingsApi = {
 	get: () => request<Partial<AllSettings>>('/api/v1/admin/settings'),
 	update: (data: AllSettings) =>
 		request<AllSettings>('/api/v1/admin/settings', { method: 'POST', body: data }),
+}
+
+export const adminReviewsApi = {
+	list: (params?: { page?: number; limit?: number }) =>
+		request<Paginated<AdminReviewRecord> | AdminReviewRecord[]>('/api/v1/admin/reviews', {
+			query: { ...params },
+		}),
+	approve: (id: number) =>
+		request<null>(`/api/v1/admin/reviews/${id}/approve`, { method: 'POST' }),
+	reject: (id: number, reason: string) =>
+		request<null>(`/api/v1/admin/reviews/${id}/reject`, {
+			method: 'POST',
+			body: { reason },
+		}),
 }
 
 export function listItems<T>(payload: T[] | Paginated<T> | undefined | null): T[] {

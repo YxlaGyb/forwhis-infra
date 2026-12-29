@@ -58,6 +58,7 @@ async function handleLogout() {
 			placement="start"
 			size="sm"
 			heading="forwhis"
+			closable
 			@mt-close="drawerOpen = false"
 		>
 			<SideMenu @select="handleMenuSelect" />
@@ -96,7 +97,10 @@ async function handleLogout() {
 								<mao-icon name="chevron-down" :size="14" />
 							</span>
 						</mao-button>
-						<mao-menu-item icon="log-out" @click="handleLogout">退出登录</mao-menu-item>
+						<mao-menu-item icon="log-out" @click="handleLogout">
+						<mao-icon class="mt-menu-icon" name="log-out" :size="17" />
+						退出登录
+					</mao-menu-item>
 					</mao-dropdown>
 				</div>
 			</header>
@@ -150,11 +154,20 @@ async function handleLogout() {
 	overflow: hidden;
 }
 
+.brand mao-icon {
+	transition: transform var(--mt-dur) var(--mt-ease);
+}
+
+.brand:hover mao-icon {
+	transform: rotate(-12deg);
+}
+
 .brand-name {
 	font-weight: 600;
 	font-size: var(--mt-fs-md);
 	letter-spacing: 0.02em;
 	white-space: nowrap;
+	animation: admin-fade var(--mt-dur) var(--mt-ease) backwards;
 }
 
 .nav-wrap {

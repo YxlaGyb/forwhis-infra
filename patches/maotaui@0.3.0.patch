@@ -1,0 +1,195 @@
+diff --git a/dist/elements/forms.js b/b/dist/elements/forms.js
+index ad25f6d..c6469ec 100644
+--- a/dist/elements/forms.js
++++ b/dist/elements/forms.js
+@@ -263,8 +263,8 @@ export class MaoCheckboxGroup extends MaoElement {
+                 box.setAttribute("disabled", "");
+         });
+     }
+-    #onChildChange = () => {
+-        if (this.bool("disabled"))
++    #onChildChange = (event) => {
++        if (event.target === this || this.bool("disabled"))
+             return;
+         queueMicrotask(() => {
+             const values = this.#boxes()
+diff --git a/dist/elements/layout.js b/b/dist/elements/layout.js
+index 41413bb..496e26a 100644
+--- a/dist/elements/layout.js
++++ b/dist/elements/layout.js
+@@ -342,6 +342,8 @@ export class MaoDialog extends MaoElement {
+         return ["open", "heading", "size", "closable"];
+     }
+     #bound = false;
++    #wasOpen = false;
++    #onCloseClick = () => this.close();
+     connectedCallback() {
+         super.connectedCallback();
+         const dialog = this.q("dialog");
+@@ -349,6 +351,8 @@ export class MaoDialog extends MaoElement {
+             dialog.addEventListener("close", this.#onNativeClose);
+             dialog.addEventListener("cancel", this.#onCancel);
+             dialog.addEventListener("click", this.#onBackdrop);
++            const close = this.q(".close");
++            close?.addEventListener("click", this.#onCloseClick);
+             this.#bound = true;
+         }
+         this.#applyOpen();
+@@ -358,6 +362,8 @@ export class MaoDialog extends MaoElement {
+         dialog?.removeEventListener("close", this.#onNativeClose);
+         dialog?.removeEventListener("cancel", this.#onCancel);
+         dialog?.removeEventListener("click", this.#onBackdrop);
++        const close = this.q(".close");
++        close?.removeEventListener("click", this.#onCloseClick);
+         this.#bound = false;
+     }
+     update() {
+@@ -372,11 +378,28 @@ export class MaoDialog extends MaoElement {
+         this.#applyOpen();
+     }
+     show() {
+-        this.setAttribute("open", "");
++        if (!this.hasAttribute("open"))
++            this.setAttribute("open", "");
++        else
++            this.#applyOpen();
+     }
+     close() {
+         this.removeAttribute("open");
++        this.#applyOpen();
+     }
++    #notify = (type) => {
++        if (type === "mt-open") {
++            if (this.#wasOpen)
++                return;
++            this.#wasOpen = true;
++        }
++        else {
++            if (!this.#wasOpen)
++                return;
++            this.#wasOpen = false;
++        }
++        emit(this, type, {});
++    };
+     #applyOpen() {
+         const dialog = this.q("dialog");
+         if (!dialog)
+@@ -386,21 +409,21 @@ export class MaoDialog extends MaoElement {
+                 dialog.showModal();
+             else
+                 dialog.setAttribute("open", "");
+-            emit(this, "mt-open", {});
++            this.#notify("mt-open");
+         }
+         else if (!this.bool("open") && dialog.open) {
+             dialog.close();
++            this.#notify("mt-close");
+         }
+     }
+     #onNativeClose = () => {
+-        if (this.hasAttribute("open")) {
+-            this.removeAttribute("open");
+-            emit(this, "mt-close", {});
+-        }
++        this.removeAttribute("open");
++        this.#notify("mt-close");
+     };
+     #onCancel = (event) => {
+-        if (!this.bool("closable"))
+-            event.preventDefault();
++        event.preventDefault();
++        if (this.bool("closable"))
++            this.close();
+     };
+     #onBackdrop = (event) => {
+         if (event.target !== this.q("dialog"))
+diff --git a/dist/elements/nav.js b/b/dist/elements/nav.js
+index b17825e..d843b11 100644
+--- a/dist/elements/nav.js
++++ b/dist/elements/nav.js
+@@ -268,6 +268,8 @@ export class MaoDrawer extends MaoElement {
+         return ["open", "heading", "placement", "size", "closable"];
+     }
+     #bound = false;
++    #wasOpen = false;
++    #onCloseClick = () => this.close();
+     connectedCallback() {
+         super.connectedCallback();
+         const dialog = this.q("dialog");
+@@ -275,6 +277,8 @@ export class MaoDrawer extends MaoElement {
+             dialog.addEventListener("close", this.#onNativeClose);
+             dialog.addEventListener("cancel", this.#onCancel);
+             dialog.addEventListener("click", this.#onBackdrop);
++            const close = this.q(".close");
++            close?.addEventListener("click", this.#onCloseClick);
+             this.#bound = true;
+         }
+         this.#applyOpen();
+@@ -284,6 +288,8 @@ export class MaoDrawer extends MaoElement {
+         dialog?.removeEventListener("close", this.#onNativeClose);
+         dialog?.removeEventListener("cancel", this.#onCancel);
+         dialog?.removeEventListener("click", this.#onBackdrop);
++        const close = this.q(".close");
++        close?.removeEventListener("click", this.#onCloseClick);
+         this.#bound = false;
+     }
+     update() {
+@@ -298,11 +304,28 @@ export class MaoDrawer extends MaoElement {
+         this.#applyOpen();
+     }
+     show() {
+-        this.setAttribute("open", "");
++        if (!this.hasAttribute("open"))
++            this.setAttribute("open", "");
++        else
++            this.#applyOpen();
+     }
+     close() {
+         this.removeAttribute("open");
++        this.#applyOpen();
+     }
++    #notify = (type) => {
++        if (type === "mt-open") {
++            if (this.#wasOpen)
++                return;
++            this.#wasOpen = true;
++        }
++        else {
++            if (!this.#wasOpen)
++                return;
++            this.#wasOpen = false;
++        }
++        emit(this, type, {});
++    };
+     #applyOpen() {
+         const dialog = this.q("dialog");
+         if (!dialog)
+@@ -312,21 +335,21 @@ export class MaoDrawer extends MaoElement {
+                 dialog.showModal();
+             else
+                 dialog.setAttribute("open", "");
+-            emit(this, "mt-open", {});
++            this.#notify("mt-open");
+         }
+         else if (!this.bool("open") && dialog.open) {
+             dialog.close();
++            this.#notify("mt-close");
+         }
+     }
+     #onNativeClose = () => {
+-        if (this.hasAttribute("open")) {
+-            this.removeAttribute("open");
+-            emit(this, "mt-close", {});
+-        }
++        this.removeAttribute("open");
++        this.#notify("mt-close");
+     };
+     #onCancel = (event) => {
+-        if (!this.bool("closable"))
+-            event.preventDefault();
++        event.preventDefault();
++        if (this.bool("closable"))
++            this.close();
+     };
+     #onBackdrop = (event) => {
+         if (event.target !== this.q("dialog"))
